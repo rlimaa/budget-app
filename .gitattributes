@@ -1,0 +1,34 @@
+# Set default behavior to automatically normalize line endings
+* text=auto eol=lf
+
+# Source code
+*.cs     text diff=csharp
+*.ts     text diff=typescript
+*.tsx    text diff=typescript
+*.html   text diff=html
+*.css    text
+*.js     text
+*.json   text
+
+# Documents
+*.md     text diff=markdown
+*.txt    text
+
+# Scripts
+*.sh     text eol=lf
+*.bat    text eol=crlf
+*.cmd    text eol=crlf
+
+# Binary files
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.ico    binary
+*.pdf    binary
+
+# Visual Studio
+*.sln    text eol=crlf
+*.csproj text eol=crlf
+*.vbproj text eol=crlf
+*.vcxproj text eol=crlf

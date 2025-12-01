@@ -1,0 +1,55 @@
+{
+  "resources": {
+    "postgres": {
+      "type": "container.v0",
+      "image": "postgres:16-alpine",
+      "env": {
+        "POSTGRES_USER": "budgetuser",
+        "POSTGRES_PASSWORD": "budgetpass",
+        "POSTGRES_DB": "budgetdb"
+      },
+      "bindings": {
+        "tcp": {
+          "scheme": "tcp",
+          "protocol": "tcp",
+          "transport": "tcp",
+          "containerPort": 5432,
+          "hostPort": 5432
+        }
+      },
+      "volumes": [
+        {
+          "name": "postgres_data",
+          "target": "/var/lib/postgresql/data"
+        }
+      ]
+    },
+    "pgadmin": {
+      "type": "container.v0",
+      "image": "dpage/pgadmin4",
+      "env": {
+        "PGADMIN_DEFAULT_EMAIL": "admin@budget.local",
+        "PGADMIN_DEFAULT_PASSWORD": "adminpass",
+        "PGADMIN_LISTEN_PORT": "5050"
+      },
+      "bindings": {
+        "http": {
+          "scheme": "http",
+          "protocol": "tcp",
+          "transport": "http",
+          "containerPort": 5050,
+          "hostPort": 5050
+        }
+      },
+      "volumes": [
+        {
+          "name": "pgadmin_data",
+          "target": "/var/lib/pgadmin"
+        }
+      ],
+      "dependencies": [
+        "postgres"
+      ]
+    }
+  }
+}
