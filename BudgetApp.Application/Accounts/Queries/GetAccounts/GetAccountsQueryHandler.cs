@@ -34,6 +34,7 @@ namespace BudgetApp.Application.Accounts.Queries.GetAccounts
             return accounts.Select(a => new AccountDto
             {
                 Id = a.Id,
+                UserId = a.UserId,
                 Name = a.Name,
                 Type = a.Type,
                 InitialBalance = a.InitialBalance,

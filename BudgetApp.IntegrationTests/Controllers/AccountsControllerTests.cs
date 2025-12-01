@@ -1,7 +1,5 @@
 using BudgetApp.Application.Accounts.Commands.CreateAccount;
 using BudgetApp.Application.Accounts.Queries.GetAccounts;
-using BudgetApp.Application.Authentication.Commands.Login;
-using BudgetApp.Application.Authentication.Commands.Register;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using System;
@@ -10,6 +8,9 @@ using System.Linq;
 using System.Net;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
+using BudgetApp.Application.Users.Commands.LoginUser;
+using BudgetApp.Application.Users.Commands.RegisterUser;
+using BudgetApp.Domain.Enums;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -48,7 +49,7 @@ namespace BudgetApp.IntegrationTests.Controllers
                 Email = email,
                 Password = password,
                 Name = "Accounts Test User",
-                PrimaryCurrency = "USD"
+                Currency = "USD"
             };
 
             var registerResponse = await Client.PostAsJsonAsync("/api/auth/register", registerCommand);
@@ -110,9 +111,7 @@ namespace BudgetApp.IntegrationTests.Controllers
             var command = new CreateAccountCommand
             {
                 Name = "Test Account",
-                Description = "Test account description",
-                AccountType = "Checking",
-                Currency = "USD",
+                Type = AccountType.Checking,
                 InitialBalance = 1000.00m
             };
 
@@ -125,9 +124,6 @@ namespace BudgetApp.IntegrationTests.Controllers
             var account = await response.Content.ReadFromJsonAsync<AccountDto>();
             account.Should().NotBeNull();
             account.Name.Should().Be(command.Name);
-            account.Description.Should().Be(command.Description);
-            account.AccountType.Should().Be(command.AccountType);
-            account.Currency.Should().Be(command.Currency);
             account.CurrentBalance.Should().Be(command.InitialBalance);
             account.Id.Should().NotBe(Guid.Empty);
         }
@@ -139,8 +135,7 @@ namespace BudgetApp.IntegrationTests.Controllers
             var command = new CreateAccountCommand
             {
                 // Missing required Name
-                AccountType = "Checking",
-                Currency = "USD",
+                Type = AccountType.Checking,
                 InitialBalance = 1000.00m
             };
 
@@ -161,8 +156,7 @@ namespace BudgetApp.IntegrationTests.Controllers
             var command = new CreateAccountCommand
             {
                 Name = "Unauthorized Account",
-                AccountType = "Checking",
-                Currency = "USD",
+                Type = AccountType.Checking,
                 InitialBalance = 1000.00m
             };
 
@@ -181,27 +175,21 @@ namespace BudgetApp.IntegrationTests.Controllers
             var checking = new CreateAccountCommand
             {
                 Name = "Primary Checking",
-                Description = "Main checking account",
-                AccountType = "Checking",
-                Currency = "USD",
+                Type = AccountType.Checking,
                 InitialBalance = 2500.00m
             };
 
             var savings = new CreateAccountCommand
             {
                 Name = "Savings Account",
-                Description = "Long term savings",
-                AccountType = "Savings",
-                Currency = "USD",
+                Type = AccountType.Savings,
                 InitialBalance = 10000.00m
             };
 
             var creditCard = new CreateAccountCommand
             {
                 Name = "Credit Card",
-                Description = "Monthly expenses",
-                AccountType = "CreditCard",
-                Currency = "USD",
+                Type = AccountType.Credit,
                 InitialBalance = -450.00m
             };
 
@@ -254,8 +242,7 @@ namespace BudgetApp.IntegrationTests.Controllers
             var userAccount = new CreateAccountCommand
             {
                 Name = "Current User Account",
-                AccountType = "Checking",
-                Currency = "USD",
+                Type = AccountType.Checking,
                 InitialBalance = 1000.00m
             };
 
@@ -271,7 +258,7 @@ namespace BudgetApp.IntegrationTests.Controllers
                 Email = email,
                 Password = password,
                 Name = "Second User",
-                PrimaryCurrency = "EUR"
+                Currency = "EUR"
             };
 
             var registerResponse = await Client.PostAsJsonAsync("/api/auth/register", registerCommand);
@@ -295,8 +282,7 @@ namespace BudgetApp.IntegrationTests.Controllers
             var secondUserAccount = new CreateAccountCommand
             {
                 Name = "Second User Account",
-                AccountType = "Savings",
-                Currency = "EUR",
+                Type = AccountType.Savings,
                 InitialBalance = 500.00m
             };
 
@@ -312,7 +298,6 @@ namespace BudgetApp.IntegrationTests.Controllers
             accounts.Should().NotBeNull();
             accounts.Should().HaveCount(1);
             accounts[0].Name.Should().Be("Second User Account");
-            accounts[0].Currency.Should().Be("EUR");
 
             // Switch back to the first user
             AuthenticateClient(_authToken);
@@ -326,7 +311,6 @@ namespace BudgetApp.IntegrationTests.Controllers
             firstUserAccounts.Should().NotBeNull();
             firstUserAccounts.Should().HaveCount(1);
             firstUserAccounts[0].Name.Should().Be("Current User Account");
-            firstUserAccounts[0].Currency.Should().Be("USD");
         }
     }
 }

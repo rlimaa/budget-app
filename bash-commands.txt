@@ -53,3 +53,14 @@ git add .editorconfig .gitattributes .github/workflows/ci.yml
 
 # Commit the changes
 git commit -m "Add project configuration: EditorConfig, GitAttributes, and CI workflow"
+
+# Create docker-compose.yml and aspire.json in the root directory
+touch docker-compose.yml aspire.json
+
+# Create the content for these files (content is placed in the files shown above)
+
+# Add the new infrastructure files to git
+git add docker-compose.yml aspire.json
+
+# Commit the changes
+git commit -m "Add infrastructure: Docker Compose with PostgreSQL and pgAdmin, Aspire manifest"

@@ -1,11 +1,11 @@
-using BudgetApp.Application.Authentication.Commands.Login;
-using BudgetApp.Application.Authentication.Commands.Register;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Net;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
+using BudgetApp.Application.Users.Commands.LoginUser;
+using BudgetApp.Application.Users.Commands.RegisterUser;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -22,7 +22,7 @@ namespace BudgetApp.IntegrationTests.Controllers
         public async Task Register_ValidUser_ReturnsSuccess()
         {
             // Arrange
-            var email = $"test_{Guid.NewGuid()}@example.com";
+            var email = "test@example.com";
             Logger.LogInformation("Testing registration with email: {Email}", email);
 
             var command = new RegisterUserCommand
@@ -30,7 +30,7 @@ namespace BudgetApp.IntegrationTests.Controllers
                 Email = email,
                 Password = "P@ssword123!",
                 Name = "Test User",
-                PrimaryCurrency = "USD"
+                Currency = "USD"
             };
 
             // Act
@@ -62,7 +62,7 @@ namespace BudgetApp.IntegrationTests.Controllers
                 Email = "invalid-email",
                 Password = "P@ssword123!",
                 Name = "Test User",
-                PrimaryCurrency = "USD"
+                Currency = "USD"
             };
 
             // Act
@@ -88,7 +88,7 @@ namespace BudgetApp.IntegrationTests.Controllers
                 Email = email,
                 Password = "weak",
                 Name = "Test User",
-                PrimaryCurrency = "USD"
+                Currency = "USD"
             };
 
             // Act
@@ -135,7 +135,7 @@ namespace BudgetApp.IntegrationTests.Controllers
                 Email = email,
                 Password = "P@ssword123!",
                 Name = "Test User 1",
-                PrimaryCurrency = "USD"
+                Currency = "USD"
             };
 
             var command2 = new RegisterUserCommand
@@ -143,7 +143,7 @@ namespace BudgetApp.IntegrationTests.Controllers
                 Email = email,
                 Password = "P@ssword123!",
                 Name = "Test User 2",
-                PrimaryCurrency = "USD"
+                Currency = "USD"
             };
 
             // Act - Register first user
@@ -160,7 +160,7 @@ namespace BudgetApp.IntegrationTests.Controllers
             var result = await response2.Content.ReadFromJsonAsync<RegisterUserResult>();
             result.Should().NotBeNull();
             result.Success.Should().BeFalse();
-            result.Error.Should().Contain("already").Or.Contain("exist");
+            result.Error.Should().Contain("already");
         }
 
         [Fact]
@@ -176,7 +176,7 @@ namespace BudgetApp.IntegrationTests.Controllers
                 Email = email,
                 Password = password,
                 Name = "Login Test User",
-                PrimaryCurrency = "USD"
+                Currency = "USD"
             };
 
             // Register the user
@@ -208,9 +208,6 @@ namespace BudgetApp.IntegrationTests.Controllers
             result.Should().NotBeNull();
             result.Success.Should().BeTrue();
             result.Token.Should().NotBeNullOrEmpty();
-            result.Email.Should().Be(email);
-            result.Name.Should().Be("Login Test User");
-            result.UserId.Should().NotBe(Guid.Empty);
         }
 
         [Fact]
@@ -249,7 +246,7 @@ namespace BudgetApp.IntegrationTests.Controllers
                 Email = email,
                 Password = password,
                 Name = "Wrong Password Test",
-                PrimaryCurrency = "USD"
+                Currency = "USD"
             };
 
             // Register the user
@@ -309,7 +306,7 @@ namespace BudgetApp.IntegrationTests.Controllers
                 Email = email,
                 Password = password,
                 Name = userName,
-                PrimaryCurrency = "EUR"
+                Currency = "EUR"
             };
 
             // Act 1 - Register the user
@@ -337,9 +334,6 @@ namespace BudgetApp.IntegrationTests.Controllers
             loginResult.Should().NotBeNull();
             loginResult.Success.Should().BeTrue();
             loginResult.Token.Should().NotBeNullOrEmpty();
-            loginResult.Email.Should().Be(email);
-            loginResult.Name.Should().Be(userName);
-            loginResult.UserId.Should().Be(registerResult.UserId);
 
             // Verify token works by authenticating the client
             AuthenticateClient(loginResult.Token);

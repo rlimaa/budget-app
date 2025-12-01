@@ -1,8 +1,8 @@
 using BudgetApp.Domain.Models;
-using BudgetApp.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -39,8 +39,8 @@ namespace BudgetApp.Application.Users.Commands.RegisterUser
                 // Create user without password hash initially
                 var user = User.Create(
                     request.Email,
-                    "placeholder", // Temporary placeholder for password hash
-                    request.Name
+                    request.Name,
+                    request.Currency ?? "USD"
                 );
 
                 // Hash password with ASP.NET Identity password hasher
@@ -54,7 +54,7 @@ namespace BudgetApp.Application.Users.Commands.RegisterUser
                     return new RegisterUserResult
                     {
                         Success = true,
-                        UserId = user.Id.ToString()
+                        UserId = user.Id
                     };
                 }
                 else
@@ -71,7 +71,7 @@ namespace BudgetApp.Application.Users.Commands.RegisterUser
                 return new RegisterUserResult
                 {
                     Success = false,
-                    Error = $"Registration failed: {ex.Message}"
+                    Error = $"Failed to register user: {ex.Message}"
                 };
             }
         }

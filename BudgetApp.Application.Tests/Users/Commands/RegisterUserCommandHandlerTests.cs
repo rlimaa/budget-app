@@ -6,6 +6,8 @@ using Moq;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace BudgetApp.Application.Tests.Users.Commands

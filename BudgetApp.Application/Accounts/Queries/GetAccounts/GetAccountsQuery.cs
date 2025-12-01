@@ -10,6 +10,7 @@ namespace BudgetApp.Application.Accounts.Queries.GetAccounts
     public class AccountDto
     {
         public Guid Id { get; set; }
+        public Guid UserId { get; set; }
         public string Name { get; set; } = null!;
         public AccountType Type { get; set; }
         public decimal InitialBalance { get; set; }

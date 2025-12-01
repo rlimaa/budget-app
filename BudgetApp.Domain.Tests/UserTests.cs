@@ -2,6 +2,7 @@ using BudgetApp.Domain.Models;
 using BudgetApp.Domain.Enums;
 using BudgetApp.Domain.ValueObjects;
 using FluentAssertions;
+using Moq;
 using System;
 using Xunit;
 
@@ -14,19 +15,17 @@ namespace BudgetApp.Domain.Tests
         {
             // Arrange
             string email = "test@example.com";
-            string passwordHash = "hashedPassword123";
             string name = "John Doe";
             string currency = "EUR";
             UserRole role = UserRole.User;
 
             // Act
-            var user = User.Create(email, passwordHash, name, currency, role);
+            var user = User.Create(email, name, currency, role);
 
             // Assert
             user.Should().NotBeNull();
             user.Id.Should().NotBe(Guid.Empty);
-            user.Email.Value.Should().Be(email.ToLowerInvariant());
-            user.PasswordHash.Should().Be(passwordHash);
+            user.Email.Should().Be(new Email(email.ToLowerInvariant()));
             user.Name.Should().Be(name);
             user.PrimaryCurrency.Should().Be(currency);
             user.Role.Should().Be(role);
@@ -95,6 +94,10 @@ namespace BudgetApp.Domain.Tests
 
             // Assert
             email.Value.Should().Be(validEmail.ToLowerInvariant());
+
+            // Test User email functionality
+            var user = User.Create(validEmail, "password", "name");
+            user.GetEmailValueObject().Value.Should().Be(validEmail.ToLowerInvariant());
         }
 
         [Theory]
@@ -115,26 +118,41 @@ namespace BudgetApp.Domain.Tests
         {
             // Arrange
             string password = "password123";
-            var user = User.Create("test@example.com", password, "John Doe");
+            string passwordHash = "hashedPassword123";
+
+            var userManagerMock = new Mock<IUserManager>();
+            userManagerMock.Setup(m => m.VerifyPassword(passwordHash, password))
+                .Returns(true);
+
+            var user = User.Create("test@example.com", passwordHash, "John Doe");
 
             // Act
-            bool result = user.VerifyPassword(password);
+            bool result = user.VerifyPassword(password, userManagerMock.Object);
 
             // Assert
             result.Should().BeTrue();
+            userManagerMock.Verify(m => m.VerifyPassword(passwordHash, password), Times.Once);
         }
 
         [Fact]
         public void VerifyPassword_WithIncorrectPassword_ReturnsFalse()
         {
             // Arrange
-            var user = User.Create("test@example.com", "correctPassword", "John Doe");
+            string passwordHash = "correctPasswordHash";
+            string wrongPassword = "wrongPassword";
+
+            var userManagerMock = new Mock<IUserManager>();
+            userManagerMock.Setup(m => m.VerifyPassword(passwordHash, wrongPassword))
+                .Returns(false);
+
+            var user = User.Create("test@example.com", passwordHash, "John Doe");
 
             // Act
-            bool result = user.VerifyPassword("wrongPassword");
+            bool result = user.VerifyPassword(wrongPassword, userManagerMock.Object);
 
             // Assert
             result.Should().BeFalse();
+            userManagerMock.Verify(m => m.VerifyPassword(passwordHash, wrongPassword), Times.Once);
         }
     }
 }

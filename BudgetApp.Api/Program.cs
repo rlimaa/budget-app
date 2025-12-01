@@ -3,8 +3,18 @@ using Serilog.Formatting.Compact;
 using System.Reflection;
 using FluentValidation;
 using BudgetApp.Application;
+using BudgetApp.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Configure database connection string from environment variables
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ??
+                       Environment.GetEnvironmentVariable("DATABASE_URL") ??
+                       "Host=localhost;Database=budgetapp;Username=postgres;Password=postgres";
+builder.Configuration.AddInMemoryCollection(new Dictionary<string, string>
+{
+    ["ConnectionStrings:DefaultConnection"] = connectionString
+});
 
 // Configure Serilog
 Log.Logger = new LoggerConfiguration()
@@ -16,6 +26,9 @@ builder.Host.UseSerilog();
 
 // Add services to the container.
 builder.Services.AddControllers();
+
+// Add Infrastructure services
+builder.Services.AddInfrastructureServices(builder.Configuration);
 
 // Add Swagger
 builder.Services.AddEndpointsApiExplorer();
@@ -42,8 +55,13 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Add authentication middleware
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+// Make the Program class public so it can be used by integration tests
+public partial class Program { }

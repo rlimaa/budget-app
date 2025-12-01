@@ -1,39 +1,50 @@
 using System;
 using BudgetApp.Domain.ValueObjects;
 using BudgetApp.Domain.Enums;
+using Microsoft.AspNetCore.Identity;
 
 namespace BudgetApp.Domain.Models
 {
-    public class User
+    public class User : IdentityUser<Guid>
     {
-        // Properties
-        public Guid Id { get; private set; }
-        public Email Email { get; private set; }
-        public string PasswordHash { get; private set; }
-        public string Name { get; private set; }
-        public string PrimaryCurrency { get; private set; }
-        public UserRole Role { get; private set; }
+        // Custom properties that are not in IdentityUser
+        public string Name { get; set; }
+        public string PrimaryCurrency { get; set; }
+        public UserRole Role { get; set; }
 
-        // Private constructor to enforce factory method usage
-        private User(Guid id, Email email, string passwordHash, string name, string primaryCurrency, UserRole role)
+        // Email as a value object for domain logic
+        private Email _emailValueObject;
+
+        // Protected parameterless constructor for EF Core
+        protected User()
         {
-            Id = id;
-            Email = email;
-            PasswordHash = passwordHash;
-            Name = name;
-            PrimaryCurrency = primaryCurrency;
-            Role = role;
+            // Required for EF Core
+        }
+
+        // Method to get Email as value object
+        public Email GetEmailValueObject()
+        {
+            if (_emailValueObject == null && !string.IsNullOrEmpty(Email))
+            {
+                _emailValueObject = new Email(Email);
+            }
+            return _emailValueObject;
+        }
+
+        // Set the Email property with value object
+        public void SetEmail(Email email)
+        {
+            if (email != null)
+            {
+                _emailValueObject = email;
+                Email = email.Value;
+            }
         }
 
         // Factory method
-        public static User Create(string email, string passwordHash, string name, string primaryCurrency = "USD", UserRole role = UserRole.User)
+        public static User Create(string email, string name, string primaryCurrency = "USD", UserRole role = UserRole.User)
         {
             // Validate input
-            if (string.IsNullOrWhiteSpace(passwordHash))
-            {
-                throw new ArgumentException("Password hash cannot be empty", nameof(passwordHash));
-            }
-
             if (string.IsNullOrWhiteSpace(name))
             {
                 throw new ArgumentException("Name cannot be empty", nameof(name));
@@ -47,22 +58,27 @@ namespace BudgetApp.Domain.Models
             // Create Email value object (this will validate the email format)
             var emailObject = new Email(email);
 
-            return new User(
-                Guid.NewGuid(),
-                emailObject,
-                passwordHash,
-                name,
-                primaryCurrency,
-                role
-            );
+            var user = new User
+            {
+                Id = Guid.NewGuid(),
+                UserName = email, // Set UserName to email for Identity
+                Email = email,    // Set the base Email property
+                Name = name,
+                PrimaryCurrency = primaryCurrency,
+                Role = role
+            };
+
+            // Set the email value object
+            user._emailValueObject = emailObject;
+
+            return user;
         }
 
-        // Method to verify password
-        public bool VerifyPassword(string rawPassword)
+        // Method to verify password - not needed as this is handled by UserManager
+        public bool VerifyPassword(string rawPassword, UserManager<User> userManager)
         {
-            // This is a placeholder implementation
-            // In a real app, we'd use a proper password hashing library like BCrypt
-            return !string.IsNullOrEmpty(rawPassword) && PasswordHash == rawPassword;
+            // Delegate to UserManager for proper password verification
+            return userManager.CheckPasswordAsync(this, rawPassword).Result;
         }
     }
 }

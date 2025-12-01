@@ -1,4 +1,5 @@
 using BudgetApp.Application.Common.Interfaces;
+using BudgetApp.Application.Tests.TestHelpers;
 using BudgetApp.Application.Users.Commands.LoginUser;
 using BudgetApp.Domain.Enums;
 using BudgetApp.Domain.Models;
@@ -16,10 +17,13 @@ namespace BudgetApp.Application.Tests.Users.Commands
     public class LoginUserCommandHandlerTests
     {
         private readonly Mock<UserManager<User>> _mockUserManager;
-        private readonly Mock<SignInManager<User>> _mockSignInManager;
+        private readonly FakeSignInManager<User> _fakeSignInManager;
         private readonly Mock<IJwtTokenGenerator> _mockJwtTokenGenerator;
         private readonly LoginUserCommandHandler _handler;
         private readonly User _testUser;
+
+        // Store valid password for testing
+        private const string ValidPassword = "Password123!";
 
         public LoginUserCommandHandlerTests()
         {
@@ -28,12 +32,10 @@ namespace BudgetApp.Application.Tests.Users.Commands
             _mockUserManager = new Mock<UserManager<User>>(
                 userStoreMock.Object, null, null, null, null, null, null, null, null);
 
-            // Mock SignInManager
-            _mockSignInManager = new Mock<SignInManager<User>>(
+            // Create a fake SignInManager that validates passwords
+            _fakeSignInManager = new FakeSignInManager<User>(
                 _mockUserManager.Object,
-                Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>(),
-                Mock.Of<IUserClaimsPrincipalFactory<User>>(),
-                null, null, null, null);
+                (user, password) => password == ValidPassword);
 
             // Mock JWT Token Generator
             _mockJwtTokenGenerator = new Mock<IJwtTokenGenerator>();
@@ -41,16 +43,13 @@ namespace BudgetApp.Application.Tests.Users.Commands
             // Create the handler with mocks
             _handler = new LoginUserCommandHandler(
                 _mockUserManager.Object,
-                _mockSignInManager.Object,
+                _fakeSignInManager,
                 _mockJwtTokenGenerator.Object);
 
             // Create a test user
             _testUser = User.Create(
                 "test@example.com",
-                "hashedpassword123",
-                "Test User",
-                "USD",
-                UserRole.User);
+                "Test User");
 
             // Setup token generation
             var expirationTime = DateTime.UtcNow.AddHours(1);
@@ -66,16 +65,12 @@ namespace BudgetApp.Application.Tests.Users.Commands
             var command = new LoginUserCommand
             {
                 Email = "test@example.com",
-                Password = "Password123!"
+                Password = ValidPassword
             };
 
             _mockUserManager
                 .Setup(m => m.FindByEmailAsync(command.Email))
                 .ReturnsAsync(_testUser);
-
-            _mockSignInManager
-                .Setup(m => m.CheckPasswordSignInAsync(_testUser, command.Password, false))
-                .ReturnsAsync(SignInResult.Success);
 
             // Act
             var result = await _handler.Handle(command, CancellationToken.None);
@@ -94,7 +89,7 @@ namespace BudgetApp.Application.Tests.Users.Commands
             var command = new LoginUserCommand
             {
                 Email = "nonexistent@example.com",
-                Password = "Password123!"
+                Password = ValidPassword
             };
 
             _mockUserManager
@@ -124,10 +119,6 @@ namespace BudgetApp.Application.Tests.Users.Commands
             _mockUserManager
                 .Setup(m => m.FindByEmailAsync(command.Email))
                 .ReturnsAsync(_testUser);
-
-            _mockSignInManager
-                .Setup(m => m.CheckPasswordSignInAsync(_testUser, command.Password, false))
-                .ReturnsAsync(SignInResult.Failed);
 
             // Act
             var result = await _handler.Handle(command, CancellationToken.None);

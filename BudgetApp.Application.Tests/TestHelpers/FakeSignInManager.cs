@@ -22,8 +22,7 @@ namespace BudgetApp.Application.Tests.TestHelpers
                 new Mock<IUserClaimsPrincipalFactory<TUser>>().Object,
                 new Mock<IOptions<IdentityOptions>>().Object,
                 new Mock<ILogger<SignInManager<TUser>>>().Object,
-                new Mock<IAuthenticationSchemeProvider>().Object,
-                new Mock<IUserConfirmation<TUser>>().Object)
+                new Mock<IAuthenticationSchemeProvider>().Object)
         {
             _passwordValidator = passwordValidator ?? ((_, __) => true);
         }
